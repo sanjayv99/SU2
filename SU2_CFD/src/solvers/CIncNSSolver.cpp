@@ -59,6 +59,7 @@ CIncNSSolver::CIncNSSolver(CGeometry *geometry, CConfig *config, unsigned short 
     // Note during restarts, the flow.meta is read first. But that sets the cfg-value so we are good here.
     SPvals.Streamwise_Periodic_PressureDrop = config->GetStreamwise_Periodic_PressureDrop();
     SPvals.Streamwise_Periodic_LambdaL = config->GetStreamwise_Periodic_LamdaL();
+  LambdaL_Init = SPvals.Streamwise_Periodic_LambdaL;
 }
 
 void CIncNSSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh,

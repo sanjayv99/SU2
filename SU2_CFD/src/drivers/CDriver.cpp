@@ -1168,6 +1168,13 @@ void CDriver::RestartSolver(CSolver ***solver, CGeometry **geometry,
     }
   }
 
+  /*--- The solver factory and the restart routines call the flow Preprocessing before the restart is fully
+        loaded (freestream state, no eddy viscosity). Each call relaxes the streamwise periodic LambdaL
+        towards a value predicted from that state. Put back the restart (metadata) value. ---*/
+
+  if ((restart || restart_flow) && config->GetStreamwise_Periodic_ExpDecay() && solver[MESH_0][FLOW_SOL])
+    solver[MESH_0][FLOW_SOL]->ResetStreamwisePeriodicLambda(config);
+
   /*--- Restart adjoint solvers. ---*/
 
   if (restart) {

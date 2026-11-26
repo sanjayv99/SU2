@@ -4389,6 +4389,13 @@ public:
   }
 
   /*!
+   * \brief Reset lambda of the decaying temperature formulation to the value it had at construction
+   *        (config / restart metadata), undoing updates made by preprocessing calls before the restart was loaded.
+   * \param[in] config - Definition of the particular problem.
+   */
+  virtual void ResetStreamwisePeriodicLambda(CConfig *config) {}
+
+  /*!
    * \brief Heat balance terms of a zone with a CHT interface (CHT_COUPLING_METHOD= DIRECT_TEMPERATURE_ROBIN_HEATFLUX),
    *        evaluated with exactly the expressions the boundary conditions and source terms apply, so the numbers of
    *        the fluid and the solid zone can be compared. Globally reduced. Units of the lambda balance coefficients.

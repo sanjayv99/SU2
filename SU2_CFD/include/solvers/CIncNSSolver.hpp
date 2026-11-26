@@ -105,6 +105,7 @@ class CIncNSSolver final : public CIncEulerSolver {
   }
 
   su2double LambdaCoeffs[3] = {0.0};  /*!< \brief b0, b1, b2 of the lambda balance, from the last Preprocessing. */
+  su2double LambdaL_Init = 0.0;       /*!< \brief Lambda at construction (config or restart metadata). */
 
 public:
   /*!
@@ -121,6 +122,13 @@ public:
   void SetStreamwisePeriodicLambda(CConfig *config, su2double lambda) override {
     SPvals.Streamwise_Periodic_LambdaL = lambda;
     config->SetStreamwise_Periodic_LamdaL(lambda);
+  }
+
+  /*!
+   * \brief Reset lambda to its value at construction (config or restart metadata).
+   */
+  void ResetStreamwisePeriodicLambda(CConfig *config) override {
+    SetStreamwisePeriodicLambda(config, LambdaL_Init);
   }
 
   /*!
