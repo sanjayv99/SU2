@@ -1088,6 +1088,9 @@ private:
   bool Streamwise_Periodic_Temperature;              /*!< \brief Use real periodicity for Energy equation or otherwise outlet source term. */
   su2double Streamwise_Periodic_PressureDrop;        /*!< \brief Value of prescribed pressure drop [Pa] which results in an artificial body force vector. */
   su2double Streamwise_Periodic_TargetMassFlow;      /*!< \brief Value of prescribed massflow [kg/s] which results in an delta p and therefore an artificial body force vector. */
+  ENUM_STREAMWISE_PERIODIC_UPDATE Kind_Streamwise_Periodic_Update; /*!< \brief Pressure drop update in MASSFLOW mode. */
+  su2double Streamwise_Periodic_Update_Exponent;     /*!< \brief RESIDUAL_BALANCE: exponent n of the resistance law dP ~ m^n. */
+  su2double Streamwise_Periodic_Update_Relax;        /*!< \brief RESIDUAL_BALANCE: relaxation factor of the pressure drop update. */
   su2double Streamwise_Periodic_ComputedMassFlow;      /*!< \brief Value of computed massflow [kg/s] corresponding to a prescribed delta p. */
   su2double Streamwise_Periodic_OutletHeat;          /*!< /brief Heatflux boundary [W/m^2] imposed at streamwise periodic outlet. */
   su2double Streamwise_Periodic_LambdaL;            /*!< /brief Exp coefficient for iso-thermal BCs Streamwise Periodic. */
@@ -6348,6 +6351,21 @@ public:
    * \return Massflow for body force computation.
    */
   su2double GetStreamwise_Periodic_TargetMassFlow(void) const { return Streamwise_Periodic_TargetMassFlow; }
+
+  /*!
+   * \brief Get the kind of pressure drop update in streamwise periodic MASSFLOW mode.
+   */
+  ENUM_STREAMWISE_PERIODIC_UPDATE GetKind_Streamwise_Periodic_Update(void) const { return Kind_Streamwise_Periodic_Update; }
+
+  /*!
+   * \brief RESIDUAL_BALANCE update: exponent n of the resistance law dP ~ m^n.
+   */
+  su2double GetStreamwise_Periodic_Update_Exponent(void) const { return Streamwise_Periodic_Update_Exponent; }
+
+  /*!
+   * \brief RESIDUAL_BALANCE update: relaxation factor of the pressure drop update.
+   */
+  su2double GetStreamwise_Periodic_Update_Relax(void) const { return Streamwise_Periodic_Update_Relax; }
 
   /*!
    * \brief Set Lambda L for Streamwise Periodic

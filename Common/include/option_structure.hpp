@@ -2614,6 +2614,18 @@ static const MapType<std::string, ENUM_STREAMWISE_PERIODIC> Streamwise_Periodic_
 };
 
 /*!
+ * \brief Update of the pressure drop in streamwise periodic MASSFLOW mode.
+ */
+enum class ENUM_STREAMWISE_PERIODIC_UPDATE {
+  INTEGRAL,          /*!< \brief dP += damping * (m_t^2 - m^2) / (2 rho A^2), integral controller (SU2 default). */
+  RESIDUAL_BALANCE,  /*!< \brief dP from the global streamwise momentum balance, scaled to the target massflow. */
+};
+static const MapType<std::string, ENUM_STREAMWISE_PERIODIC_UPDATE> Streamwise_Periodic_Update_Map = {
+  MakePair("INTEGRAL",         ENUM_STREAMWISE_PERIODIC_UPDATE::INTEGRAL)
+  MakePair("RESIDUAL_BALANCE", ENUM_STREAMWISE_PERIODIC_UPDATE::RESIDUAL_BALANCE)
+};
+
+/*!
  * \brief Container to hold Variables for streamwise Periodic flow as they are often used together in places.
  */
 struct StreamwisePeriodicValues {

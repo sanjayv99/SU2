@@ -41,6 +41,13 @@ protected:
   vector<CFluidModel*> FluidModel;   /*!< \brief fluid model used in the solver. */
   StreamwisePeriodicValues SPvals, SPvalsUpdated;
 
+  /*--- RESIDUAL_BALANCE pressure drop update (primal only): streamwise component of the summed momentum
+   residual of the last implicit iteration and the fluid volume, see PrepareImplicitIteration. ---*/
+  passivedouble SP_MomentumResidual = 0.0;
+  passivedouble SP_ResidualPressureDrop = 0.0;   /*!< \brief dP with which that residual was assembled. */
+  passivedouble SP_FluidVolume = 0.0;
+  bool SP_MomentumResidualSet = false;
+
   /*!
    * \brief Preprocessing actions common to the Euler and NS solvers.
    * \param[in] geometry - Geometrical definition of the problem.

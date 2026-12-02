@@ -1809,9 +1809,31 @@ void CIncEulerSolver::Source_Residual(CGeometry *geometry, CSolver **solver_cont
       const su2double ddP = 0.5 / ( Average_Density_Global * pow(Area_Global, 2)) * (pow(TargetMassFlow, 2) - pow(MassFlow_Global, 2));
 
       /*--- Store updated pressure difference ---*/
-      const su2double damping_factor = config->GetInc_Outlet_Damping();
       SPvalsUpdated = SPvals;
-      SPvalsUpdated.Streamwise_Periodic_PressureDrop += damping_factor*ddP;
+      if ((config->GetKind_Streamwise_Periodic_Update() == ENUM_STREAMWISE_PERIODIC_UPDATE::RESIDUAL_BALANCE) &&
+          !config->GetDiscrete_Adjoint()) {
+
+        /*--- dP that balances the current wall forces (the summed residual is their imbalance with the body
+         force dP_res*V/L, dP_res being the pressure drop that residual was assembled with, see
+         PrepareImplicitIteration), scaled to the target massflow with dP ~ m^n. A converged
+         flow has a zero residual sum, so the update is stationary only at m = m_t: the same solution as the
+         INTEGRAL update, without its lag. Before the first residual is available the sum is taken as zero. ---*/
+        const su2double dP = SPvals.Streamwise_Periodic_PressureDrop;
+        const passivedouble length = sqrt(SU2_TYPE::GetValue(GeometryToolbox::SquaredNorm(nDim, config->GetStreamwise_Periodic_Translation())));
+        su2double dP_balance = dP;
+        if (SP_MomentumResidualSet && SP_FluidVolume > 0.0)
+          dP_balance = SP_ResidualPressureDrop + length / SP_FluidVolume * SP_MomentumResidual;
+        const su2double MassFlow_Abs = fabs(MassFlow_Global);
+        if (MassFlow_Abs > 0.0) {
+          const su2double ratio = fabs(TargetMassFlow) / MassFlow_Abs;
+          const su2double dP_target = dP_balance * pow(ratio, config->GetStreamwise_Periodic_Update_Exponent());
+          SPvalsUpdated.Streamwise_Periodic_PressureDrop += config->GetStreamwise_Periodic_Update_Relax() * (dP_target - dP);
+        }
+      }
+      else {
+        const su2double damping_factor = config->GetInc_Outlet_Damping();
+        SPvalsUpdated.Streamwise_Periodic_PressureDrop += damping_factor*ddP;
+      }
       config->SetStreamwise_Periodic_PressureDrop(SPvalsUpdated.Streamwise_Periodic_PressureDrop);
       if (!config->GetDiscrete_Adjoint())
         SPvals = SPvalsUpdated;
@@ -2040,6 +2062,32 @@ void CIncEulerSolver::ExplicitEuler_Iteration(CGeometry *geometry, CSolver **sol
 }
 
 void CIncEulerSolver::PrepareImplicitIteration(CGeometry *geometry, CSolver**, CConfig *config) {
+
+  /*--- RESIDUAL_BALANCE pressure drop update: sum the streamwise momentum residual (still +R here, before
+   it becomes the right hand side). Interior and periodic fluxes cancel in the sum, so it is the net
+   force on the fluid: wall forces (tubes and symmetry planes, pressure and viscous, exactly as
+   discretized) minus the body force dP*V/L. It vanishes for a converged flow. ---*/
+
+  if ((config->GetKind_Streamwise_Periodic() == ENUM_STREAMWISE_PERIODIC::MASSFLOW) &&
+      (config->GetKind_Streamwise_Periodic_Update() == ENUM_STREAMWISE_PERIODIC_UPDATE::RESIDUAL_BALANCE) &&
+      !config->GetDiscrete_Adjoint()) {
+    SU2_OMP_SAFE_GLOBAL_ACCESS(
+      const su2double* translation = config->GetStreamwise_Periodic_Translation();
+      const passivedouble length = sqrt(SU2_TYPE::GetValue(GeometryToolbox::SquaredNorm(nDim, translation)));
+      passivedouble local[2] = {0.0, 0.0};   // streamwise momentum residual, fluid volume
+      for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+        for (unsigned short iDim = 0; iDim < nDim; iDim++)
+          local[0] += SU2_TYPE::GetValue(LinSysRes(iPoint, iDim+1) * translation[iDim]) / length;
+        local[1] += SU2_TYPE::GetValue(geometry->nodes->GetVolume(iPoint));
+      }
+      passivedouble global[2] = {0.0, 0.0};
+      SU2_MPI::Allreduce(local, global, 2, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SP_MomentumResidual = global[0];
+      SP_FluidVolume = global[1];
+      SP_ResidualPressureDrop = SU2_TYPE::GetValue(SPvals.Streamwise_Periodic_PressureDrop);
+      SP_MomentumResidualSet = true;
+    )
+  }
 
   struct IncPrec {
     const CIncEulerSolver* solver;

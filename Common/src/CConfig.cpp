@@ -1167,6 +1167,17 @@ void CConfig::SetConfig_Options() {
   addDoubleOption("STREAMWISE_PERIODIC_PRESSURE_DROP", Streamwise_Periodic_PressureDrop, 1.0);
   /* DESCRIPTION: Target Massflow [kg/s], Delta P will be adapted until m_dot is met. \n DEFAULT: 0.0 \ingroup Config  */
   addDoubleOption("STREAMWISE_PERIODIC_MASSFLOW", Streamwise_Periodic_TargetMassFlow, 0.0);
+  /* DESCRIPTION: Pressure drop update in MASSFLOW mode. INTEGRAL: dP += INC_OUTLET_DAMPING*(m_t^2-m^2)/(2 rho A^2).
+   * RESIDUAL_BALANCE: dP_bal = dP + L/V * sum of the streamwise momentum residual (the dP that balances the current
+   * wall forces), dP += RELAX*(dP_bal*(m_t/m)^EXPONENT - dP). Same converged solution (a converged residual sums to
+   * zero, so only m = m_t is stationary), without the lag of the integral controller. Primal only; the discrete
+   * adjoint keeps the INTEGRAL update, which has the same fixed point and hence the same gradients.
+   * \n Options: INTEGRAL, RESIDUAL_BALANCE \n DEFAULT: INTEGRAL \ingroup Config */
+  addEnumOption("STREAMWISE_PERIODIC_MASSFLOW_UPDATE", Kind_Streamwise_Periodic_Update, Streamwise_Periodic_Update_Map, ENUM_STREAMWISE_PERIODIC_UPDATE::INTEGRAL);
+  /* DESCRIPTION: RESIDUAL_BALANCE: exponent n of the resistance law dP ~ m^n (only affects the convergence speed). \n DEFAULT: 2.0 \ingroup Config */
+  addDoubleOption("STREAMWISE_PERIODIC_MASSFLOW_EXPONENT", Streamwise_Periodic_Update_Exponent, 2.0);
+  /* DESCRIPTION: RESIDUAL_BALANCE: relaxation factor of the pressure drop update (0 < RELAX <= 1). \n DEFAULT: 0.2 \ingroup Config */
+  addDoubleOption("STREAMWISE_PERIODIC_MASSFLOW_RELAX", Streamwise_Periodic_Update_Relax, 0.2);
   /* DESCRIPTION: x component of the periodic translation used by the flow [m]. 0 = MARKER_PERIODIC value. \ingroup Config */
   addDoubleOption("STREAMWISE_PERIODIC_TRANSLATION", Streamwise_Periodic_Translation_X, 0.0);
   /* DESCRIPTION: Initial value of the decay rate lambda [1/m] of the self-similar temperature (isothermal walls).
